@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>随机数生成器</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --border: #e3e8f0;
+    --text: #1f2937;
+    --muted: #6b7280;
+    --primary: #4f6ef7;
+    --primary-hover: #3d5ae0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 40px 16px;
+  }
+  .wrapper { width: 100%; max-width: 680px; }
+  h1 { font-size: 24px; font-weight: 700; margin-bottom: 6px; }
+  .subtitle { color: var(--muted); font-size: 14px; margin-bottom: 24px; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    box-shadow: 0 4px 16px rgba(31, 41, 55, 0.06);
+  }
+  .section-title { font-size: 15px; font-weight: 600; margin-bottom: 16px; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
+    margin-bottom: 20px;
+  }
+  .field { display: flex; flex-direction: column; gap: 6px; }
+  .field.full { grid-column: 1 / -1; }
+  label { font-size: 13px; color: var(--muted); font-weight: 500; }
+  input {
+    height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    color: var(--text);
+    background: #fff;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.15);
+  }
+  input:disabled { background: #f3f4f6; color: #9ca3af; cursor: not-allowed; }
+  .radio-group { display: flex; flex-wrap: wrap; gap: 12px; }
+  .radio-group label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    color: var(--text);
+    cursor: pointer;
+    padding: 9px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    flex: 1;
+    justify-content: center;
+    transition: all .15s;
+  }
+  .radio-group label:has(input:checked) {
+    border-color: var(--primary);
+    background: rgba(79, 110, 247, 0.08);
+    color: var(--primary);
+    font-weight: 500;
+  }
+  .radio-group input { accent-color: var(--primary); height: auto; padding: 0; }
+  .actions { display: flex; gap: 12px; margin: 20px 0; }
+  button {
+    height: 42px;
+    padding: 0 22px;
+    border: none;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .15s, transform .05s;
+  }
+  button:active { transform: scale(0.98); }
+  .btn-primary { background: var(--primary); color: #fff; flex: 1; }
+  .btn-primary:hover { background: var(--primary-hover); }
+  .btn-secondary { background: #fff; color: var(--text); border: 1px solid var(--border); }
+  .btn-secondary:hover { background: #f3f4f6; }
+  textarea {
+    width: 100%;
+    min-height: 180px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: "SF Mono", Consolas, "Courier New", monospace;
+    color: var(--text);
+    resize: vertical;
+    outline: none;
+    line-height: 1.7;
+  }
+  textarea:focus {
+    border-color: var(--primary);
+    box-shadow: 0 0 0 3px rgba(79, 110, 247, 0.15);
+  }
+  .result-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 10px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .error { color: #dc2626; font-size: 13px; margin-top: 10px; min-height: 18px; }
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #1f2937;
+    color: #fff;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: all .2s;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  @media (max-width: 520px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="wrapper">
+  <h1>随机数生成器</h1>
+  <p class="subtitle">支持整数与小数，可自定义范围、数量、精度与分隔形式</p>
+
+  <div class="card">
+    <div class="section-title">配置区域</div>
+
+    <div class="field" style="margin-bottom:16px;">
+      <label>数字类型</label>
+      <div class="radio-group">
+        <label><input type="radio" name="numType" value="integer" checked> 整数</label>
+        <label><input type="radio" name="numType" value="decimal"> 小数</label>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="field">
+        <label for="minVal">最小值</label>
+        <input type="number" id="minVal" value="1" step="any">
+      </div>
+      <div class="field">
+        <label for="maxVal">最大值</label>
+        <input type="number" id="maxVal" value="100" step="any">
+      </div>
+      <div class="field">
+        <label for="count">生成数量</label>
+        <input type="number" id="count" value="10" min="1" max="10000" step="1">
+      </div>
+      <div class="field">
+        <label for="precision">小数精度（保留位数）</label>
+        <input type="number" id="precision" value="2" min="0" max="10" step="1" disabled>
+      </div>
+      <div class="field full">
+        <label>分隔形式</label>
+        <div class="radio-group" id="separator">
+          <label><input type="radio" name="separator" value="newline" checked> 换行</label>
+          <label><input type="radio" name="separator" value="tab"> 制表符</label>
+          <label><input type="radio" name="separator" value="comma"> 逗号</label>
+          <label><input type="radio" name="separator" value="semicolon"> 分号</label>
+          <label><input type="radio" name="separator" value="space"> 空格</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <button class="btn-primary" id="generateBtn">生成随机数</button>
+      <button class="btn-secondary" id="copyBtn">复制结果</button>
+    </div>
+
+    <div class="error" id="errorMsg"></div>
+
+    <textarea id="result" readonly placeholder="生成的随机数将显示在这里…"></textarea>
+    <div class="result-meta">
+      <span id="resultCount">共 0 个数字</span>
+      <span>结果可直接复制使用</span>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">已复制到剪贴板</div>
+
+<script>
+  const precisionInput = document.getElementById('precision');
+  const minVal = document.getElementById('minVal');
+  const maxVal = document.getElementById('maxVal');
+  const countInput = document.getElementById('count');
+  const result = document.getElementById('result');
+  const errorMsg = document.getElementById('errorMsg');
+  const resultCount = document.getElementById('resultCount');
+  const toast = document.getElementById('toast');
+
+  document.querySelectorAll('input[name="numType"]').forEach(radio => {
+    radio.addEventListener('change', () => {
+      precisionInput.disabled = document.querySelector('input[name="numType"]:checked').value !== 'decimal';
+    });
+  });
+
+  function showError(msg) { errorMsg.textContent = msg || ''; }
+
+  function generate() {
+    showError('');
+    const min = Number(minVal.value);
+    const max = Number(maxVal.value);
+    const count = Math.floor(Number(countInput.value));
+    const precision = Math.floor(Number(precisionInput.value));
+    const type = document.querySelector('input[name="numType"]:checked').value;
+    const sepMap = { newline: '\n', tab: '\t', comma: ',', semicolon: ';', space: ' ' };
+    const sep = sepMap[document.querySelector('input[name="separator"]:checked').value] ?? '\n';
+
+    if (minVal.value === '' || maxVal.value === '') { showError('请填写最小值和最大值。'); return; }
+    if (min > max) { showError('最小值不能大于最大值。'); return; }
+    if (!count || count < 1 || count > 10000) { showError('生成数量需在 1 到 10000 之间。'); return; }
+    if (type === 'decimal' && (isNaN(precision) || precision < 0 || precision > 10)) {
+      showError('小数精度需在 0 到 10 之间。'); return;
+    }
+
+    const list = [];
+    for (let i = 0; i < count; i++) {
+      if (type === 'integer') {
+        list.push(Math.floor(Math.random() * (max - min + 1)) + min);
+      } else {
+        list.push((Math.random() * (max - min) + min).toFixed(precision));
+      }
+    }
+
+    result.value = list.join(sep);
+    resultCount.textContent = '共 ' + list.length + ' 个数字';
+  }
+
+  function copyResult() {
+    if (!result.value) { showError('暂无可复制的结果，请先生成随机数。'); return; }
+    showError('');
+    const text = result.value;
+    const done = () => { toast.classList.add('show'); setTimeout(() => toast.classList.remove('show'), 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+    } else {
+      fallbackCopy(text, done);
+    }
+  }
+
+  function fallbackCopy(text, done) {
+    result.select();
+    try { document.execCommand('copy'); done(); } catch (e) { showError('复制失败，请手动选择复制。'); }
+  }
+
+  document.getElementById('generateBtn').addEventListener('click', generate);
+  document.getElementById('copyBtn').addEventListener('click', copyResult);
+  generate();
+</script>
+</body>
+</html>
